@@ -109,15 +109,82 @@
     return saida.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
   }
 
+  // ---------------------------------------------------------------------------
+  // LISTA DE EQUIPAMENTO — o terceiro modo: só o que é preciso levar.
+  //
+  // Pedido do Mike (2026-12-03): "em todas as abas poder exportar apenas a lista
+  // de equipamento, sem o relatório todo a explicar o que fazer aqui e ali — e,
+  // talvez, só isso no fim do projeto todo".
+  //
+  // Ao contrário do simplificado, isto NÃO sai do texto: o texto de várias abas
+  // nem diz o modelo (o projetor, por exemplo). Cada calculadora regista aqui,
+  // mesmo antes de escrever o seu resumo, a lista do que ficou ESCOLHIDO, com a
+  // quantidade que a conta deu: equipamentoRegistar("l-sum", [{cat, qtd, nome,
+  // nota}]). Uma aba que não regista nada diz «sem equipamento nesta aba» (a
+  // Distância de Visualização e o Grafismo não levam nada). Aqui só se formata.
+  // Nunca se inventa: sem modelo escolhido não há linha.
+  var EQ = {};
+  var ORDEM_CAT = ["Ecrã LED", "Ecrã Complexo", "Projeção", "Lentes", "TVs", "Dome", "Switchers", "Processamento de LED", "Media servers", "Transporte de sinal"];
+
+  window.equipamentoRegistar = function (id, itens) { EQ[id] = itens; };
+
+  // Itens válidos de uma lista registada: null = a aba não leva equipamento.
+  function itensDe(id) {
+    var v = EQ[id];
+    if (typeof v === "function") { try { v = v(); } catch (e) { v = null; } }
+    if (!Array.isArray(v)) return null;
+    return v.filter(function (i) { return i && i.nome && (i.qtd == null || i.qtd > 0); });
+  }
+  window.equipamentoItens = itensDe;
+
+  // Junta listas de várias origens (o relatório do projeto junta as abas
+  // marcadas): o mesmo aparelho (categoria + nome) não se conta duas vezes —
+  // um switcher escolhido no Sinal e no Projeto é o mesmo switcher. Fica a
+  // maior quantidade, e a primeira nota. `soAba` fica de fora (cabinets
+  // genéricos de uma aba que já estão contados noutro sítio).
+  window.equipamentoJuntar = function (listas) {
+    var mapa = {}, ordem = [];
+    listas.forEach(function (l) {
+      (l || []).forEach(function (i) {
+        if (!i || !i.nome || i.soAba) return;
+        var k = (i.cat || "") + "|" + String(i.nome).toLowerCase();
+        if (!mapa[k]) { mapa[k] = { cat: i.cat, qtd: i.qtd, nome: i.nome, nota: i.nota }; ordem.push(k); }
+        else if ((i.qtd || 0) > (mapa[k].qtd || 0)) mapa[k].qtd = i.qtd;
+      });
+    });
+    return ordem.map(function (k) { return mapa[k]; });
+  };
+
+  function textoEquip(id) {
+    var itens = itensDe(id);
+    var l = ["LISTA DE EQUIPAMENTO"];
+    if (itens === null) { l.push("Sem equipamento nesta aba."); return l.join("\n"); }
+    if (!itens.length) { l.push("Nenhum equipamento escolhido."); return l.join("\n"); }
+    var cats = [];
+    ORDEM_CAT.forEach(function (c) { if (itens.some(function (i) { return i.cat === c; })) cats.push(c); });
+    itens.forEach(function (i) { if (cats.indexOf(i.cat || "Outros") < 0) cats.push(i.cat || "Outros"); });
+    cats.forEach(function (c) {
+      l.push("");
+      l.push(c);
+      itens.filter(function (i) { return (i.cat || "Outros") === c; }).forEach(function (i) {
+        l.push("  " + (i.qtd == null ? 1 : i.qtd) + "× " + i.nome + (i.nota ? " — " + i.nota : ""));
+      });
+    });
+    return l.join("\n");
+  }
+  window.equipamentoTexto = textoEquip;
+
   var descTexto = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
-  var pares = [];                    // [{ completo, simples }]
+  var pares = [];                    // [{ completo, simples, equip }]
 
   function atualizarSimples(par) {
     descTexto.set.call(par.simples, simplificar(par.pt));
+    if (par.equip) descTexto.set.call(par.equip, textoEquip(par.completo.id));
   }
 
   function aplicarModo() {
     document.body.classList.toggle("rel-simples", modo === "simples");
+    document.body.classList.toggle("rel-equip", modo === "equip");
     document.querySelectorAll(".rel-modo-btn").forEach(function (b) {
       var ativo = b.dataset.modo === modo;
       b.classList.toggle("active", ativo);
@@ -127,7 +194,9 @@
 
   function escolherModo(novo) {
     modo = novo;
-    try { localStorage.setItem(CHAVE, modo); } catch (e) {}
+    // A lista de equipamento NÃO se lembra de um dia para o outro: quem abre a
+    // app amanhã quer o relatório de sempre, não uma lista que escolheu hoje.
+    if (modo !== "equip") { try { localStorage.setItem(CHAVE, modo); } catch (e) {} }
     aplicarModo();
   }
 
@@ -136,7 +205,11 @@
     simples.className = "sumbox sumbox-simples";
     simples.setAttribute("aria-label", "Relatório simplificado");
     pre.parentNode.insertBefore(simples, pre.nextSibling);
-    var par = { completo: pre, simples: simples, pt: descTexto.get.call(pre) };
+    var equip = document.createElement("pre");
+    equip.className = "sumbox sumbox-equip";
+    equip.setAttribute("aria-label", "Lista de equipamento");
+    pre.parentNode.insertBefore(equip, simples.nextSibling);
+    var par = { completo: pre, simples: simples, equip: equip, pt: descTexto.get.call(pre) };
     pares.push(par);
     atualizarSimples(par);
     // O texto que as calculadoras escrevem é PT, de origem; o tradutor só
@@ -157,7 +230,7 @@
     grupo.className = "rel-modo";
     grupo.setAttribute("role", "group");
     grupo.setAttribute("aria-label", "Detalhe do relatório");
-    [["completo", "Completo"], ["simples", "Simplificado"]].forEach(function (x) {
+    [["completo", "Completo"], ["simples", "Simplificado"], ["equip", "Equipamento"]].forEach(function (x) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "rel-modo-btn";
@@ -174,13 +247,15 @@
   // O texto que sai da app (copiar, partilhar, PDF): o do modo que se está a ver.
   window.textoDoResumo = function (el) {
     if (!el) return "";
-    if (modo === "simples") {
+    if (modo === "simples" || modo === "equip") {
       for (var i = 0; i < pares.length; i++) {
-        if (pares[i].completo === el) return pares[i].simples.innerText;
+        if (pares[i].completo === el) return (modo === "equip" ? pares[i].equip : pares[i].simples).innerText;
       }
     }
     return el.innerText;
   };
+  // Para quem guarda ficheiros: o nome distingue a lista do relatório completo.
+  window.relatorioModoAtual = function () { return modo; };
 
   function iniciar() {
     document.querySelectorAll("pre.sumbox[id]").forEach(ligar);

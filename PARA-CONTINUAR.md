@@ -1,5 +1,45 @@
 # Para continuar
 
+## 3 de dezembro de 2026 — v4.73: modo «Equipamento» (só a lista do que levar)
+
+Pedido do Mike, com urgência (ia entregar um cálculo): em todas as abas com
+relatório, poder exportar **só a lista de equipamento**, sem o relatório todo; e,
+de preferência, o mesmo no fim do projeto.
+
+**O que mudou.** Terceiro botão ao lado de «Completo | Simplificado»
+(`js/relatorio-simples.js`), em todos os resumos e no relatório do Projeto. Vale
+para Copiar, Partilhar texto, .txt, .csv e PDF. O .csv da lista é uma tabela
+(Categoria, Quantidade, Equipamento, Nota) e os ficheiros levam `-equipamento`
+no nome. O modo **não se grava** de um dia para o outro (os outros dois sim).
+
+**Como funciona.** Cada calculadora regista o que ficou ESCOLHIDO, com a
+quantidade da conta, mesmo antes de escrever o resumo:
+`window.equipamentoRegistar("l-sum", function () { return [{cat, qtd, nome, nota}] })`
+(função, para ler as variáveis da conta; erros são engolidos e a aba diz «sem
+equipamento»). Registado em: `p-sum` (projetor + lente), `l-sum` (tile x tiles x
+ecrãs, com meio-tile), `b-sum` (projetores do blend + lente), `sg-sum`
+(pré-switch, switchers, processadores com unidades), `ms-sum`, `tv-sum`,
+`dome-sum`, `lz-sum` (js/zonas.js), `lw-sum` (js/ledwall-help.js; os «Cabinets
+LED» são `soAba`: não entram na lista do projeto). Sem registo = «Sem
+equipamento nesta aba» (Distância de Visualização, Grafismo).
+O Projeto (`proj-sum`) junta o que tem escolhido (LED ou zonas, projetor e lente,
+ecrãs guardados, DSM/delay, switchers, processadores) com as abas marcadas
+«Adicionar ao projeto» (`equipamentoDasFontes`), sem repetir o mesmo aparelho
+(`equipamentoJuntar`: categoria + nome, fica a maior quantidade). O «Copiar
+checklist» (`proj-items-sum`) leva só as abas marcadas.
+
+**Ficheiros.** `js/relatorio-simples.js`, `js/utils.js` (CSV), `css/app.css`,
+`index.html` (registos + `sufixoLista` + `equipamentoDasFontes`), `js/zonas.js`,
+`js/ledwall-help.js`, `js/i18n.js` (EN), `sw.js` (calculadores-v462).
+Teste: `python scripts/verificar-lista-equipamento-pagina.py` (22 verificações).
+
+**Por fazer / limites.** Ecrãs de projeção guardados no Projeto: entram só se o
+projetor tiver nome (e a contagem do blend sai do rótulo «Blend NxM»). Sem
+cabos, suportes nem estruturas: a lista é só o que as calculadoras escolhem.
+Notas das linhas ficam em PT em EN (só os títulos e categorias traduzem).
+
+---
+
 Onde isto está, e o que falta. Escrito a 6 de setembro de 2026, atualizado a
 7 de setembro (sessão Claude Code, depois de sincronizar com o trabalho feito
 localmente entre 6 e 7 — ver "O que aconteceu depois" abaixo).

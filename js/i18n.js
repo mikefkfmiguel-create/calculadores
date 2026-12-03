@@ -1037,6 +1037,18 @@
     // Relatório simplificado (v4.45)
     "Completo": "Full",
     "Simplificado": "Simplified",
+    // Lista de equipamento (v4.73)
+    "Equipamento": "Equipment",
+    "LISTA DE EQUIPAMENTO": "EQUIPMENT LIST",
+    "Sem equipamento nesta aba.": "No equipment on this tab.",
+    "Nenhum equipamento escolhido.": "No equipment chosen.",
+    "Processamento de LED": "LED processing",
+    "Media servers": "Media servers",
+    "Transporte de sinal": "Signal transport",
+    "Tile LED personalizado": "Custom LED tile",
+    "TV personalizada": "Custom TV",
+    "Cabinets LED": "LED cabinets",
+    "Projetor (modelo por escolher)": "Projector (model to be chosen)",
 
     "Sem cabine de referência — contar só em píxeis": "No reference cabinet — count in pixels only",
     " escolhe uma cabine": " choose a cabinet",

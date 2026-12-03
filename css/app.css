@@ -1685,9 +1685,11 @@
   .rel-modo-btn.active { background: var(--paper-raised); color: var(--ink); box-shadow: var(--shadow); }
   .rel-modo-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .summary-head { flex-wrap: wrap; gap: 8px; }
-  pre.sumbox.sumbox-simples { display: none; }
-  body.rel-simples pre.sumbox[id] { display: none; }
+  pre.sumbox.sumbox-simples, pre.sumbox.sumbox-equip { display: none; }
+  body.rel-simples pre.sumbox[id], body.rel-equip pre.sumbox[id] { display: none; }
   body.rel-simples pre.sumbox.sumbox-simples { display: block; }
+  /* Equipamento — só a lista do que levar. Ver js/relatorio-simples.js */
+  body.rel-equip pre.sumbox.sumbox-equip { display: block; }
   .addproject {
     display: flex;
     align-items: center;

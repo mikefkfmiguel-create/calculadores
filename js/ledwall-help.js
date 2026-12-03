@@ -673,6 +673,17 @@
     $("lw-proc-hint").textContent = p ? (p.portGbpsUsable ? "Porta com " + nf(p.portGbpsUsable, 2) + " Gb/s úteis (processors.json)." : "Porta GigE: 0,93 Gb/s úteis (processors.json)." ) + (p.maxPixelsHardCap ? " Tecto de " + ni(p.maxPixelsHardCap) + " px por unidade." : "") : "Sem controlador escolhido, usa-se a porta Gigabit genérica da aba Sinal & Data Rate.";
     pintarTransporte(x); pintarDivisao(x); pintarBits(x); pintarLigacao(x);
     var txt = resumo(x);
+    // Lista de equipamento: os cabinets do ecrã (genéricos: só desta aba), o
+    // controlador com as unidades que a conta deu e as ligações de transporte.
+    if (root.equipamentoRegistar) root.equipamentoRegistar("lw-sum", function () {
+      if (!x.ok) return [];
+      var itens = [{ cat: "Ecrã LED", qtd: x.C * x.R, nome: "Cabinets LED", nota: x.C + " × " + x.R + (x.mw > 0 ? ", " + nf(x.mw, 0) + " × " + nf(x.mh, 0) + " mm cada" : ""), soAba: true }];
+      if (x.proc && x.unidades) itens.push({ cat: "Processamento de LED", qtd: x.unidades, nome: x.proc.marca + " " + x.proc.modelo });
+      if (x.transp && x.transp.gbps > 0 && x.liga && x.liga.estado === "ok" && x.liga.n > 0) {
+        itens.push({ cat: "Transporte de sinal", qtd: x.liga.n, nome: x.transp.nome, nota: x.liga.n === 1 ? "ligação" : "ligações" });
+      }
+      return itens;
+    });
     $("lw-sum").textContent = txt;
     traduzirPainel();
     if (typeof root.renderProjectItems === "function") root.renderProjectItems();
