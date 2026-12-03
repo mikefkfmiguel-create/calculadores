@@ -880,6 +880,19 @@ function csvEscapeField(field) {
 // ":" no início (notas, texto indentado) ficam só na coluna de valor.
 // BOM no início do ficheiro para o Excel abrir acentos (ç, ã, é) bem.
 function textSummaryToCsv(text) {
+  // A lista de equipamento (modo «Equipamento») é uma tabela a sério: uma linha
+  // por aparelho, com categoria, quantidade, equipamento e nota — a que se
+  // pode ordenar e somar no Excel. O título vem em PT ou EN conforme o idioma.
+  if (/^\s*(LISTA DE EQUIPAMENTO|EQUIPMENT LIST)/.test(text)) {
+    var eq = [["Categoria", "Quantidade", "Equipamento", "Nota"]], cat = "";
+    text.split("\n").forEach(function (line, i) {
+      if (!line.trim() || i === 0 || /^©/.test(line.trim())) return;
+      var it = line.match(/^\s+(\d+)× (.*?)(?: — (.*))?$/);
+      if (it) eq.push([cat, it[1], it[2], it[3] || ""]);
+      else if (!/^\s/.test(line)) cat = line.trim();
+    });
+    return "﻿" + eq.map(function (r) { return r.map(csvEscapeField).join(","); }).join("\r\n");
+  }
   var rows = [["Campo", "Valor"]];
   text.split("\n").forEach(function (line) {
     if (!line.trim()) return;

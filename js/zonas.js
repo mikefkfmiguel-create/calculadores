@@ -3052,6 +3052,22 @@
     barraPartes.push(visibleZones.length + " zona(s)" + (hiddenCount ? " (" + hiddenCount + " escondida(s))" : ""));
     document.getElementById("lz-preview-bar-text").textContent = barraPartes.join(" · ");
 
+    // Lista de equipamento: cada zona é uma unidade (um bloco de tiles, uma TV
+    // ou um projetor de delay). Zonas do mesmo modelo somam-se.
+    window.equipamentoRegistar("lz-sum", function () {
+      var ordem = [], mapa = {};
+      visibleZones.forEach(function (z) {
+        var tipo = z.tipo || "led";
+        var led = tipo === "led" && z.numTiles > 0;
+        var cat = led ? "Ecrã LED" : (tipo === "tv" ? "TVs" : "Projeção");
+        var n = led ? z.numTiles : 1;
+        var k = cat + "|" + z.model;
+        if (!mapa[k]) { mapa[k] = { cat: cat, qtd: 0, nome: z.model, nota: led ? z.name : "" }; ordem.push(k); }
+        mapa[k].qtd += n;
+        if (led && mapa[k].nota.indexOf(z.name) < 0) mapa[k].nota += ", " + z.name;
+      });
+      return ordem.map(function (k) { return mapa[k]; });
+    });
     document.getElementById("lz-sum").textContent = visibleZones.map(function (z) {
       var tilesTexto = lzTextoTiles(z);
       return z.name + " (centro X:" + fmt(z.posX,2) + "m Y:" + fmt(z.posY,2) + "m): " + z.model + " — " + (tilesTexto ? tilesTexto + ", " : "") + lzTextoRes(z) + ", " + fmt(z.w,2) + " x " + fmt(z.h,2) + " m (" + fmt(z.area,2) + " m²), " + (z.pesoConhecido === false ? "peso e amps não conhecidos" : fmt(z.weight,1) + " kg, " + fmt(z.amp,2) + " A") + (z.curveText ? "\nCurvatura: " + z.curveText : "");

@@ -50,7 +50,7 @@
     <button type="button" class="mark topbtn" id="btInventario"
             title="O meu inventário — diz à app que modelos tens, para ficarem à frente nas listas">📦 Inventário</button>
     <span class="mark versao-botao" id="app-versao" role="button" tabindex="0"
-          title="Toca para procurar uma versão nova e forçar a atualização — serve para quando a app instalada no telemóvel fica presa numa versão antiga">v4.72</span>
+          title="Toca para procurar uma versão nova e forçar a atualização — serve para quando a app instalada no telemóvel fica presa numa versão antiga">v4.73</span>
     <span class="mark app-copy" id="app-copy-topo" title="Mike Apps — todos os direitos reservados">© Mike Apps</span>
   </div>
   <p class="sub">Distância de projeção e pixel pitch de ecrãs LED, calculados com precisão para fichas técnicas de produção.</p>
@@ -3483,6 +3483,22 @@
     updateSinalProjConflictBox();
   }
 
+  // As listas de equipamento das abas marcadas «Adicionar ao projeto» (as mesmas
+  // que entram em «Também no projeto» do relatório completo).
+  function equipamentoDasFontes() {
+    var listas = [];
+    PROJECT_SOURCES.forEach(function (s) {
+      var cb = document.getElementById(s.checkboxId);
+      if (!cb || !cb.checked) return;
+      if (s.key === "mediaserver" && /nenhum escolhido/.test(document.getElementById(s.sumId).textContent)) return;
+      var l = window.equipamentoItens(s.sumId);
+      if (l) listas.push(l);
+    });
+    return listas;
+  }
+  // O «Copiar checklist» do Projeto leva só estas abas.
+  window.equipamentoRegistar("proj-items-sum", function () { return window.equipamentoJuntar(equipamentoDasFontes()); });
+
   PROJECT_SOURCES.concat(PROJECT_FIELD_SOURCES).forEach(function (s) {
     var cb = document.getElementById(s.checkboxId);
     if (cb) cb.addEventListener("change", renderProjectItems);
@@ -4227,6 +4243,13 @@
             "seria precisa uma de " + fmt(ratioNeeded,2) + ":1\n"
           : "")
       : "";
+    // Lista de equipamento (modo «Equipamento»): o projetor e a lente escolhidos.
+    window.equipamentoRegistar("p-sum", function () {
+      return [
+        selProj ? { cat: "Projeção", qtd: 1, nome: selProj.modelo } : null,
+        pLens ? { cat: "Lentes", qtd: 1, nome: pLens.marca + " " + pLens.modelo } : null
+      ];
+    });
     document.getElementById("p-sum").textContent =
       "Ecrã: " + label + " — " + fmt(w,2) + " x " + fmt(h,2) + " m\n" +
       "Resolução do projetor: " + fmtResWithNote(selProj, pResMode) + "\n" +
@@ -5285,6 +5308,20 @@
       }
     }
 
+    // Lista de equipamento: o tile escolhido (e o meio-tile, se o ecrã o usa),
+    // já multiplicados pela quantidade de ecrãs iguais.
+    window.equipamentoRegistar("l-sum", function () {
+      var itens = [], tamanho = mw + "×" + mh + " mm";
+      if (!selTileForNits) {
+        itens.push({ cat: "Ecrã LED", qtd: numTilesTodos, nome: "Tile LED personalizado", nota: tamanho });
+      } else if (mixed) {
+        itens.push({ cat: "Ecrã LED", qtd: mixed.nFull * mixed.n * qtd, nome: selTileForNits.modelo, nota: tamanho });
+        itens.push({ cat: "Ecrã LED", qtd: mixed.nHalf * mixed.n * qtd, nome: mixed.half.modelo, nota: mixed.half.mw + "×" + mixed.half.mh + " mm (meio tile)" });
+      } else {
+        itens.push({ cat: "Ecrã LED", qtd: numTilesTodos, nome: selTileForNits.modelo, nota: tamanho });
+      }
+      return itens;
+    });
     document.getElementById("l-sum").textContent =
       "Ecrã LED: " + mx + " x " + my + " tiles (" + mw + " x " + mh + " mm cada, " + fmtInt(numTiles) + " tiles)\n" +
       (qtd > 1 ? "Quantidade: " + qtd + " ecrãs iguais\n" : "") +
@@ -6454,6 +6491,16 @@
     var curveSummaryText = (curveEnabled && curveArc != null)
       ? "Curvatura: corda " + fmt(wm,2) + " m, raio " + fmt(curveRadius,2) + " m, largura da superfície (arco) " + fmt(curveArc,2) + " m\n"
       : "";
+    // Lista de equipamento: os projetores do blend (e a lente, uma por projetor).
+    window.equipamentoRegistar("b-sum", function () {
+      var o = blendProjModelSel.options[blendProjModelSel.selectedIndex];
+      var pr = o && o.dataset.idx !== undefined ? PROJECTORS_DATA[o.dataset.idx] : null;
+      var len = bLensModelSel.value !== "custom" ? LENTES_DATA[parseInt(bLensModelSel.value, 10)] : null;
+      return [
+        pr ? { cat: "Projeção", qtd: nProj, nome: pr.modelo } : { cat: "Projeção", qtd: nProj, nome: "Projetor (modelo por escolher)", nota: hpx + "x" + vpx + " px" },
+        len ? { cat: "Lentes", qtd: nProj, nome: len.marca + " " + len.modelo } : null
+      ];
+    });
     document.getElementById("b-sum").textContent =
       "Blending: " + nh + " x " + nv + " projetores (" + hpx + "x" + vpx + " px cada)\n" +
       "Overlap: " + oh + " px horizontal, " + ov + " px vertical\n" +
@@ -7678,6 +7725,42 @@
     var dsmLine = dsmCount > 0 ? "DSM: " + fmtInt(dsmCount) + "× " + fmtInt(dsmRes[0]) + "×" + fmtInt(dsmRes[1]) + " (" + fmtInt(dsmPixels) + " px)\n" : "";
     var delayLine = delayCount > 0 ? "Delay: " + fmtInt(delayCount) + "× " + fmtInt(delayRes[0]) + "×" + fmtInt(delayRes[1]) + " (" + fmtInt(delayPixels) + " px)\n" : "";
 
+    // LISTA DE EQUIPAMENTO DO PROJETO (modo «Equipamento» do relatório final).
+    // O que esta aba tem escolhido (ecrã LED ou zonas, projetor e lente, mais
+    // ecrãs guardados, DSM/delay, switchers e processadores de LED) juntado ao
+    // que as outras abas marcadas com «Adicionar ao projeto» trazem — o mesmo
+    // critério do relatório completo. O mesmo aparelho não se conta duas vezes
+    // (equipamentoJuntar). As fontes lêem-se ao vivo: mexer numa aba atualiza.
+    window.equipamentoRegistar("proj-sum", function () {
+      var own = [];
+      if (showLed) {
+        if (useZones && lzLastTotals && lzLastTotals.zones.length) {
+          own = own.concat(window.equipamentoItens("lz-sum") || []);
+        } else if (typeof tile !== "undefined" && tile) {
+          own.push({ cat: "Ecrã LED", qtd: numTiles, nome: tile.modelo, nota: tile.mw + "×" + tile.mh + " mm" });
+        }
+      }
+      if (showProj && typeof proj !== "undefined" && proj) {
+        own.push({ cat: "Projeção", qtd: nProj, nome: proj.modelo });
+        if (projProjLensChosen && typeof projProjLens !== "undefined" && projProjLens) {
+          own.push({ cat: "Lentes", qtd: nProj, nome: projProjLens.marca + " " + projProjLens.modelo });
+        }
+      }
+      projEcrasGuardados.forEach(function (e, i) {
+        var nome = e.campos && e.campos.projModelName;
+        var mb = /Blend (\d+)x(\d+)/.exec(e.rotulo || "");
+        if (nome && nome !== "custom") own.push({ cat: "Projeção", qtd: mb ? (+mb[1]) * (+mb[2]) : 1, nome: nome, nota: "ecrã " + (i + 2) });
+      });
+      function tvDe(sel) { return sel.value !== "custom" ? TVS_DATA[parseInt(sel.value, 10)] : null; }
+      if (dsmCount > 0) own.push({ cat: "TVs", qtd: dsmCount, nome: (tvDe(projDsmTvModelSel) || { modelo: "TV personalizada" }).modelo, nota: "DSM" });
+      if (delayCount > 0) own.push({ cat: "TVs", qtd: delayCount, nome: (tvDe(projDelayTvModelSel) || { modelo: "TV personalizada" }).modelo, nota: "delay" });
+      switcherChosen.forEach(function (x) { own.push({ cat: "Switchers", qtd: 1, nome: x.s.marca + " " + x.s.modelo }); });
+      if (typeof ledProcChosen !== "undefined") {
+        ledProcChosen.forEach(function (x) { own.push({ cat: "Processamento de LED", qtd: x.numUnits || 1, nome: x.p.marca + " " + x.p.modelo }); });
+      }
+      return window.equipamentoJuntar([own].concat(equipamentoDasFontes()));
+    });
+
     // O relatório guarda-se em duas metades: esta, que sai dos campos da aba
     // Projeto, e a dos itens marcados noutras calculadoras, que o
     // renderProjectItems() acrescenta a seguir. Ver escreverRelatorioDoProjeto().
@@ -8406,6 +8489,9 @@
           return line;
         }).join("\n")
       : "  nenhum escolhido";
+    window.equipamentoRegistar("ms-sum", function () {
+      return msChosen.map(function (x) { return { cat: "Media servers", qtd: 1, nome: x.s.marca + " " + x.s.modelo }; });
+    });
     document.getElementById("ms-sum").textContent =
       "MEDIA SERVER\n" +
       "Resolução de saída: " + fmtInt(h) + "×" + fmtInt(v) + "px @ " + fmtInt(val("ms-fps")) + "Hz (" + fmt(totalMP, 1) + " MP)\n\n" +
@@ -8486,11 +8572,19 @@
     this.value = "";
     var text = textoDoResumo(document.getElementById("proj-sum")) + marcaDaApp();
     var title = document.getElementById("proj-nome").value.trim() || "Projeto";
-    if (fmt === "text") shareSummaryText(title, text);
-    else if (fmt === "txt") saveOrShareFile(projSlug() + ".txt", text, "text/plain;charset=utf-8");
-    else if (fmt === "csv") saveOrShareFile(projSlug() + ".csv", textSummaryToCsv(text), "text/csv;charset=utf-8");
-    else if (fmt === "pdf") printSummaryText(title, text);
+    var suf = sufixoLista();
+    if (fmt === "text") shareSummaryText(title + suf.titulo, text);
+    else if (fmt === "txt") saveOrShareFile(projSlug() + suf.ficheiro + ".txt", text, "text/plain;charset=utf-8");
+    else if (fmt === "csv") saveOrShareFile(projSlug() + suf.ficheiro + ".csv", textSummaryToCsv(text), "text/csv;charset=utf-8");
+    else if (fmt === "pdf") printSummaryText(title + suf.titulo, text);
   });
+
+  // No modo «Equipamento» os ficheiros e o título dizem-no: a lista não pode
+  // parar numa pasta com o mesmo nome do relatório completo.
+  function sufixoLista() {
+    var eq = window.relatorioModoAtual && window.relatorioModoAtual() === "equip";
+    return { ficheiro: eq ? "-equipamento" : "", titulo: eq ? " — equipamento" : "" };
+  }
 
   // Partilhar/Guardar (texto / .txt / .csv / PDF) dos resumos das restantes
   // calculadoras — um só select por resumo já escolhe o formato e dispara o
@@ -8515,10 +8609,11 @@
       var fmt = shareSel.value;
       shareSel.value = "";
       var text = textoDoResumo(document.getElementById(cfg.sum)) + marcaDaApp();
-      if (fmt === "text") shareSummaryText(cfg.title, text);
-      else if (fmt === "txt") saveOrShareFile(cfg.slug + ".txt", text, "text/plain;charset=utf-8");
-      else if (fmt === "csv") saveOrShareFile(cfg.slug + ".csv", textSummaryToCsv(text), "text/csv;charset=utf-8");
-      else if (fmt === "pdf") printSummaryText(cfg.title, text);
+      var suf = sufixoLista();
+      if (fmt === "text") shareSummaryText(cfg.title + suf.titulo, text);
+      else if (fmt === "txt") saveOrShareFile(cfg.slug + suf.ficheiro + ".txt", text, "text/plain;charset=utf-8");
+      else if (fmt === "csv") saveOrShareFile(cfg.slug + suf.ficheiro + ".csv", textSummaryToCsv(text), "text/csv;charset=utf-8");
+      else if (fmt === "pdf") printSummaryText(cfg.title + suf.titulo, text);
     });
   });
 
@@ -10207,6 +10302,17 @@
         }).join("\n") + (PROCESSORS_DATA.bandwidthNote ? "\n  " + PROCESSORS_DATA.bandwidthNote : "")
       : "  nenhum escolhido";
 
+    // Lista de equipamento: pré-switch, switchers e processadores de LED escolhidos
+    // (os processadores com o número de unidades que a conta deu).
+    window.equipamentoRegistar("sg-sum", function () {
+      var itens = [];
+      if (preSwitchEnabled && typeof preSwitchChosen !== "undefined") {
+        preSwitchChosen.forEach(function (x) { itens.push({ cat: "Switchers", qtd: 1, nome: x.s.marca + " " + x.s.modelo, nota: "pré-switch" }); });
+      }
+      switchersChosen.forEach(function (x) { itens.push({ cat: "Switchers", qtd: 1, nome: x.s.marca + " " + x.s.modelo }); });
+      ledProcChosen.forEach(function (x) { itens.push({ cat: "Processamento de LED", qtd: x.numUnits || 1, nome: x.p.marca + " " + x.p.modelo }); });
+      return itens;
+    });
     document.getElementById("sg-sum").textContent =
       "SINAL & DATA RATE\n" +
       "Resolução: " + fmtInt(h) + "×" + fmtInt(v) + "px @ " + fmt(fps, 0) + "Hz, " + bits + "-bit, " + chromaLabel + "\n" +
@@ -10463,6 +10569,10 @@
     document.getElementById("tv-viewrule-note").textContent = "Regra: " + viewRuleDescription();
 
     var qty = Math.max(1, Math.round(val("tv-qty")) || 1);
+    window.equipamentoRegistar("tv-sum", function () {
+      if (!tv && !(diagIn > 0)) return [];   // formulário vazio: nenhuma TV de que falar
+      return [{ cat: "TVs", qtd: qty, nome: tv ? tv.modelo : "TV personalizada", nota: fmt(diagIn, 0) + '" ' + rw + ":" + rh }];
+    });
     document.getElementById("tv-sum").textContent =
       "TV: " + (tv ? tv.modelo : "Personalizado") + " — " + fmt(diagIn, 0) + '" (' + rw + ":" + rh + ") — " + fmt(w, 2) + " x " + fmt(h, 2) + " m\n" +
       (qty > 1 ? "Quantidade: " + qty + " unidades\n" : "") +
@@ -12290,6 +12400,7 @@
         el["out-cobertura"].style.display = "none";
         el["atravessa-sugestao"].innerHTML = "";
         el["qtd-sugestao"].innerHTML = (g && g.D > 0) ? sugestaoDeQuantos(g.D) : "";
+        window.equipamentoRegistar("dome-sum", []);
         el.sum.textContent = "";
         // Sem geometria não há ficha. Deixá-la com a da cúpula anterior era
         // mandar ao 3D números de um projeto que já não existe.
@@ -12602,6 +12713,14 @@
         grupoLuz.push(["Luz", "falta os lúmenes do projetor."]);
       }
 
+      // Lista de equipamento: os projetores da cúpula (e a lente de cada um).
+      window.equipamentoRegistar("dome-sum", function () {
+        var le = domeLenteEscolhida();
+        return [
+          { cat: "Dome", qtd: qtd, nome: nomeProjetor || "Projetor (modelo por escolher)", nota: fmtInt(pxH) + "×" + fmtInt(pxV) + " px" },
+          le ? { cat: "Lentes", qtd: qtd, nome: le.marca + " " + le.modelo } : null
+        ];
+      });
       var grupoMaquinas = [
         ["Projetores", qtd + " × " + (nomeProjetor ? nomeProjetor + ", " : "") + fmtInt(pxH) + "×" + fmtInt(pxV) +
           (projEscolhido && projEscolhido.resolucaoNativa

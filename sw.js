@@ -1,4 +1,4 @@
-const CACHE = "calculadores-v461";
+const CACHE = "calculadores-v462";
 const APP_SHELL = [
   "./",
   "./index.html",
