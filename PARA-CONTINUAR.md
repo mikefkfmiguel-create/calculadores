@@ -1,5 +1,83 @@
 # Para continuar
 
+## 21 de dezembro de 2026 — v4.74: tudo o que aparecia em português com a app em EN
+
+Pedido do Mike («acerta tudo para ficar tudo correto»): traduzir para inglês o
+que ficava em português quando a app está em EN. A varredura
+(`window.i18nPorTraduzir`) dava **553** trechos (Fibra & SFP 245, Dome 121,
+Assistente 70, Blending 29, Projeto 17, Sinal 17, LED 13, Projeção 10,
+Distância de Visualização 10, Ecrã Complexo 8, Lentes 5, o resto poucos) e dá
+agora **0**. A lista `scripts/traducao-por-fazer.json` ficou vazia (`[]`).
+
+**O que mudou.**
+- `js/i18n.js`: bloco novo `COMPLETA_EN` (chaves PT -> EN, agrupado por zona,
+  perto do fim dos blocos de tradução), `EXACT_COMPLETA_EN` (palavras soltas, só
+  quando são o nó de texto inteiro) e `PADROES_NUM_EN` (ver abaixo).
+- **Padrões com números** (novo no motor): `["# portas", "# ports"]` — o `#` é
+  um número (vírgula, ponto ou espaço duro de milhares), o motor casa o padrão e
+  repete os números na saída; vale nos dois sentidos (EN -> PT ao voltar).
+  Serve para o texto dinâmico («usar 13 de 16 portas», «Fica a 40 m»). Só entra
+  em jogo se o nó inteiro NÃO for já uma chave do dicionário (a frase completa
+  ganha sempre).
+- `PISTAS_PT` (o que a varredura considera «português»): saíram «meter» e «tens»
+  (existem em inglês: «per meter», «tens of meters»), e um «.» antes da palavra
+  já não conta (`lightware.com`).
+- `index.html`: o parágrafo «As medidas da sala vivem no Preview 3D…» passou a
+  uma só linha (a tradução casa o nó de texto tal como está, e as quebras de
+  linha/indentação dentro do nó impediam isso); `translate="no"` em
+  `PARA-CONTINUAR.md` e `.calculadores.json` (nomes de ficheiro, não se
+  traduzem); marca v4.74. `sw.js`: `calculadores-v463`.
+
+**Regras que se aprenderam.**
+- A chave tem de bater com o texto ORIGINAL do nó (espaços incluídos); as
+  chaves curtas já existentes ganham às frases se a frase completa não existir
+  («Resolução» + «angular» dava «Resolution angular»). Por isso há entradas de
+  frase inteira para tudo o que tem uma palavra com chave própria.
+- Palavra solta nova -> `EXACT_COMPLETA_EN`, nunca no dicionário geral: o valor
+  EN vira chave do dicionário inverso e estraga texto que já era inglês (foi o
+  que levou a «Rácio» -> «Lens ratio», «Norma» -> «Per standard», «em» -> «on»:
+  «Ratio», «Standard» e «in» já existem tal e qual no ecrã em PT).
+- A varredura não vê PT sem acento nem palavra da lista (ex.: «Limpar tudo»,
+  «qualquer marca», «Report simplificado»). Foi preciso uma 2.ª passagem: ler o
+  texto EN de todos os painéis e procurar palavras PT que nunca aparecem em
+  nenhum valor EN do dicionário.
+- Os números NÃO se localizam em EN (vírgula decimal fica): a app nunca o fez.
+- Texto vindo de `data/*.json` não se edita: traduz-se por chave no dicionário.
+
+**Ficou de propósito em português:** o nome da app («Mike Apps Calculadores»,
+nomes congelados), «Better call Mike», nomes de ficheiros, marcas, modelos e
+siglas, unidades e números com vírgula decimal.
+
+**Estados dinâmicos e dados (além da varredura).** A varredura só vê o que está no ecrã
+depois de a abrir. Para apanhar o resto, fez-se ainda: (1) percorrer todas as abas e todas as
+opções dos selects em EN e listar as linhas com português (lentes, Dome, Visualização, TVs,
+avisos de projeção/blending: traduzidos com chaves de fragmento e padrões `#`); (2) passar pelo
+motor, em EN, as 166 frases de `data/*.json` que ficavam em PT (notas dos processadores,
+transportes, TVs, LED, lentes, fibra): traduzidas por chave no dicionário (bloco «Textos vindos
+de data/*.json»), sem tocar nos JSON; (3) passar pelo motor as frases-literal de JS (toasts,
+avisos, estados vazios) mais visíveis: ~120 mensagens inteiras traduzidas.
+
+**Cauda que fica por traduzir (anotada, não é da varredura).** Há ainda ~600 fragmentos de
+mensagens montadas em JS (concatenações com números no meio), sobretudo em `index.html`
+(Blending/Dome avançado, Sinal & Data Rate em modo avançado, histórico, assistente de foto),
+`js/zonas.js`, `js/perguntar.js`, `js/ligacao-led.js`, `js/meus-modelos.js`. Só aparecem em
+situações pouco comuns (erros, estados vazios, sugestões). Para as encontrar: extrair os
+literais das tags `<script>` e de `js/*.js`, enfiá-los num `<div>` dentro de `.wrap` com a app
+em EN e ver quais continuam em PT. Cada frase com números pede um padrão `#` (ver
+`PADROES_NUM_EN`), não uma chave por fragmento solto.
+
+**Teste.** Varredura Playwright: `window.i18nPorTraduzir(document.body)` com a app em EN e o
+menu completo aberto = 0. Ida e volta PT -> EN -> PT em 7000+ nós: sem diferenças novas face à
+v4.73 (as que existem vêm de «Help»/«Full» no dicionário antigo); 0 valores EN repetidos no
+dicionário. Os 5 `scripts/verificar-*.py` passam (Edge, `file://`). O
+`scripts/verificar-traducao.mjs` usa caminhos Linux e corre no CI.
+
+**Por fazer.** Rever a leitura em inglês com olhos de quem monta (sobretudo
+Fibra & SFP e Dome, ~700 frases novas); termos escolhidos com dúvida:
+«fatia» = slice, «tirada» = run, «Sobra» = Overspill, «Mupi», «chão» = floor (Dome), «faixas» = bands, «Colocados» = Placement.
+
+---
+
 ## 3 de dezembro de 2026 — v4.73: modo «Equipamento» (só a lista do que levar)
 
 Pedido do Mike, com urgência (ia entregar um cálculo): em todas as abas com
